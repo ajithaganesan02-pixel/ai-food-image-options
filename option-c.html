@@ -40,28 +40,33 @@ function uses(){
  const extra=[s.text.trim()&&"your description",s.ref&&"your sample photo"].filter(Boolean);
  return extra.length?"Will use the dish name + "+extra.join(" + "):"<b>Ready now.</b> One click uses the dish name “Maggi”.";
 }
+const opened=()=>s.open||!!s.text.trim()||s.ref;
 function extras(){
- if(!s.open&&!s.text.trim()&&!s.ref) return `<button class="more" data-a="open" aria-expanded="false"><i>+</i><span><b>Want a particular style? (optional)</b><small>Describe it or add a sample photo</small></span></button>`;
+ if(!opened()) return `<button class="more" data-a="open" aria-expanded="false"><i>+</i><span><b>Want a particular style? (optional)</b><small>Describe it or add a sample photo</small></span></button>`;
  return `<div class="panel">
   <label for="t"><b>Description</b> <em>(optional)</em></label>
-  <input id="t" placeholder="e.g. Chinese style, served in a black bowl" value="${esc(s.text)}">
+  <input id="t" enterkeyhint="go" placeholder="e.g. Chinese style, served in a black bowl" value="${esc(s.text)}">
   <div><b>Sample photo</b> <em class="soft">(optional)</em></div>
   ${s.ref?`<div class="attach"><i style="width:36px;height:36px;border-radius:8px;background:url(${PHOTO.ref}) center/cover"></i><span>ramen-reference.jpg</span><button class="link" data-a="unref">Remove</button></div>`:'<div><button class="btn" data-a="ref">+ Add photo</button></div>'}
  </div>`;
 }
 function paint(){
- const n=s.list.length, left=3-n;
+ const n=s.list.length, left=3-n, open=opened();
+ const gen=(label,main)=>`<button class="btn big${main?" main":""}" data-a="gen" ${s.busy?"disabled":""}>${s.busy?"Creating your photo…":label}</button>`;
+ const note=text=>`<p class="uses" id="uses">${s.busy?"This can take up to a minute":text}</p>`;
  if(!n){
-  ai.innerHTML=`<div class="stack"><button class="btn main big" data-a="gen" ${s.busy?"disabled":""}>${s.busy?"Creating your photo…":"✦ Generate photo"}</button>
-   <p class="uses" id="uses">${s.busy?"This can take up to a minute":uses()}</p>${extras()}</div>`;return}
+  const action=gen("✦ Generate photo",true)+note(uses());
+  ai.innerHTML=`<div class="stack">${open?extras()+action:action+extras()}</div>`;return}
  const cur=s.list[s.shown];
  const hist=n>1?'<div class="hist">'+s.list.map((k,i)=>`<button aria-label="Photo ${i+1}" aria-pressed="${i===s.shown}" data-pick="${i}" style="background:url(${PHOTO[k]}) center/cover"></button>`).join("")+"</div>":"";
+ const tries=left?left+" more "+(left===1?"try":"tries")+" left":"No tries left. Pick the one you like.";
  ai.innerHTML=`<div class="stack"><div class="row"><div><div class="photo" role="img" aria-label="Sample photo" style="background:url(${PHOTO[cur]}) center/cover"></div>${hist}</div>
-  <div class="col"><button class="btn main" data-a="use">${s.used?"✓ Photo added":"Use this photo"}</button>
-  ${left?`<button class="btn" data-a="gen" ${s.busy?"disabled":""}>${s.busy?"Creating…":"Generate another"}</button>`:""}
-  <span class="soft">${left?left+" more "+(left===1?"try":"tries")+" left":"No tries left. Pick the one you like."}</span></div></div>
-  ${left?extras()+`<p class="uses" id="uses">${s.open||s.text.trim()||s.ref?uses():""}</p>`:""}</div>`;
+  <div class="col"><button class="btn${open&&left?"":" main"}" data-a="use">${s.used?"✓ Photo added":"Use this photo"}</button>
+  ${left&&!open?gen("Generate another",false):""}
+  <span class="soft">${tries}</span></div></div>
+  ${left?extras()+(open?gen("✦ Generate new photo",true)+note(uses()):""):""}</div>`;
 }
+function showButton(){const b=ai.querySelector(".big");if(b)b.scrollIntoView({block:"nearest"})}
 function generate(){
  if(s.busy||s.list.length>=3)return;
  const next=s.ref?"ramen":/chin/i.test(s.text)?"chinese":"normal";s.busy=true;s.used=false;paint();
@@ -71,9 +76,9 @@ ai.addEventListener("input",e=>{s.text=e.target.value;document.getElementById("u
 ai.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="t")generate()});
 ai.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.a==="gen")return generate();
- if(d.a==="open"){s.open=true;paint();document.getElementById("t").focus();return}
+ if(d.a==="open"){s.open=true;paint();document.getElementById("t").focus({preventScroll:true});showButton();return}
  if(d.a==="ref")s.ref=true; else if(d.a==="unref")s.ref=false;
  else if(d.a==="use")s.used=true; else if(d.pick){s.shown=+d.pick;s.used=false}
- paint()});
+ paint();if(d.a==="ref")showButton()});
 paint();
 </script></body></html>
