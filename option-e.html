@@ -25,6 +25,11 @@ input{width:100%;height:40px;border:1px solid #e0e0e3;border-radius:10px;padding
 label em,.panel em{font-style:normal;font-weight:400;color:#63636b}
 .attach{display:flex;align-items:center;gap:8px}
 .big:disabled{opacity:.6;cursor:default}
+.line{display:flex;gap:8px}
+.line input{flex:1;min-width:0;height:44px}
+.cam{position:relative;flex:0 0 44px;height:44px;border:1px solid #e0e0e3;border-radius:10px;background:#fff center/cover;cursor:pointer;font-size:18px;padding:0}
+.cam b{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:9px;background:#18181b;color:#fff;font-size:11px;line-height:18px}
+.col .big{min-height:44px;font-size:14px}
 </style></head><body><a href="./" style="display:block;max-width:560px;margin:0 auto;padding:14px 12px 0;color:#63636b;font:13px/1.5 'Segoe UI',system-ui,sans-serif">&larr; All options</a><div class="page">
 <div class="card"><b>Food Image</b> <span class="soft">Maggi</span>
  <nav><span>Upload</span><span>Stock Photos</span><span>Your Library</span><span class="on">AI Generate</span></nav>
@@ -43,28 +48,23 @@ function uses(){
 const opened=()=>s.open||!!s.text.trim()||s.ref;
 function extras(){
  if(!opened()) return `<button class="more" data-a="open" aria-expanded="false"><i>+</i><span><b>Want a particular style? (optional)</b><small>Describe it or add a sample photo</small></span></button>`;
- return `<div class="panel">
-  <label for="t"><b>Description</b> <em>(optional)</em></label>
-  <input id="t" enterkeyhint="go" placeholder="e.g. Chinese style, served in a black bowl" value="${esc(s.text)}">
-  <div><b>Sample photo</b> <em class="soft">(optional)</em></div>
-  ${s.ref?`<div class="attach"><i style="width:36px;height:36px;border-radius:8px;background:url(${PHOTO.ref}) center/cover"></i><span>ramen-reference.jpg</span><button class="link" data-a="unref">Remove</button></div>`:'<div><button class="btn" data-a="ref">+ Add photo</button></div>'}
- </div>`;
+ return `<div class="line">
+  <button class="cam" data-a="${s.ref?"unref":"ref"}" aria-label="${s.ref?"Remove sample photo":"Add sample photo (optional)"}" title="${s.ref?"Remove sample photo":"Add sample photo"}" ${s.ref?`style="background-image:url(${PHOTO.ref})"`:""}>${s.ref?"<b>✕</b>":"📷"}</button>
+  <input id="t" enterkeyhint="go" aria-label="Style (optional)" placeholder="Style, e.g. Chinese (optional)" value="${esc(s.text)}"></div>`;
 }
 function paint(){
  const n=s.list.length, left=3-n, open=opened();
- const gen=(label,main)=>`<button class="btn big${main?" main":""}" data-a="gen" ${s.busy?"disabled":""}>${s.busy?"Creating your photo…":label}</button>`;
- const note=text=>`<p class="uses" id="uses">${s.busy?"This can take up to a minute":text}</p>`;
+ const gen=label=>`<button class="btn main big" data-a="gen" ${s.busy?"disabled":""}>${s.busy?"Creating your photo…":label}</button>`;
  if(!n){
-  const action=gen("✦ Generate photo",true)+note(uses());
+  const action=gen("✦ Generate photo")+`<p class="uses" id="uses">${s.busy?"This can take up to a minute":uses()}</p>`;
   ai.innerHTML=`<div class="stack">${open?extras()+action:action+extras()}</div>`;return}
  const cur=s.list[s.shown];
  const hist=n>1?'<div class="hist">'+s.list.map((k,i)=>`<button aria-label="Photo ${i+1}" aria-pressed="${i===s.shown}" data-pick="${i}" style="background:url(${PHOTO[k]}) center/cover"></button>`).join("")+"</div>":"";
  const tries=left?left+" more "+(left===1?"try":"tries")+" left":"No tries left. Pick the one you like.";
  ai.innerHTML=`<div class="stack"><div class="row"><div><div class="photo" role="img" aria-label="Sample photo" style="background:url(${PHOTO[cur]}) center/cover"></div>${hist}</div>
   <div class="col"><button class="btn${open&&left?"":" main"}" data-a="use">${s.used?"✓ Photo added":"Use this photo"}</button>
-  ${left&&!open?extras():""}
-  <span class="soft">${tries}</span></div></div>
-  ${left&&open?extras()+gen("✦ Generate new photo",true)+note(uses()):""}</div>`;
+  ${left?extras()+(open?gen("✦ Generate new photo"):""):""}
+  <span class="soft">${tries}</span></div></div></div>`;
 }
 function showButton(){const b=ai.querySelector(".big");if(b)b.scrollIntoView({block:"nearest"})}
 function generate(){
@@ -72,7 +72,7 @@ function generate(){
  const next=s.ref?"ramen":/chin/i.test(s.text)?"chinese":"normal";s.busy=true;s.used=false;paint();
  setTimeout(()=>{s.busy=false;s.list.push(next);s.shown=s.list.length-1;paint()},900);
 }
-ai.addEventListener("input",e=>{s.text=e.target.value;document.getElementById("uses").innerHTML=uses()});
+ai.addEventListener("input",e=>{s.text=e.target.value;const u=document.getElementById("uses");if(u)u.innerHTML=uses()});
 ai.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="t")generate()});
 ai.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.a==="gen")return generate();
