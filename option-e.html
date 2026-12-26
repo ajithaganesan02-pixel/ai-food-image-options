@@ -62,8 +62,9 @@ function paint(){
  const tries=left?left+" more "+(left===1?"try":"tries")+" left":"No tries left. Pick the one you like.";
  ai.innerHTML=`<div class="stack"><div class="row"><div><div class="photo" role="img" aria-label="Sample photo" style="background:url(${PHOTO[cur]}) center/cover"></div>${hist}</div>
   <div class="col"><button class="btn${open&&left?"":" main"}" data-a="use">${s.used?"✓ Photo added":"Use this photo"}</button>
+  ${left&&!open?extras():""}
   <span class="soft">${tries}</span></div></div>
-  ${left?extras()+(open?gen("✦ Generate new photo",true)+note(uses()):""):""}</div>`;
+  ${left&&open?extras()+gen("✦ Generate new photo",true)+note(uses()):""}</div>`;
 }
 function showButton(){const b=ai.querySelector(".big");if(b)b.scrollIntoView({block:"nearest"})}
 function generate(){
